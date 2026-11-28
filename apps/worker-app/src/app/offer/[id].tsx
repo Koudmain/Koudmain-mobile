@@ -105,7 +105,7 @@ export default function OfferDetailsPage() {
         onCompleteProfile={() => {
           setShowEligibilitySheet(false);
           // TODO: Redirect to the dedicated administrative documents section once that route exists
-          router.push('/my-profile/Edit');
+          router.push('/my-profile');
         }}
       />
 
