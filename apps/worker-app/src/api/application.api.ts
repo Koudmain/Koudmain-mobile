@@ -7,7 +7,7 @@ export const checkEligibilityAsync = async (
   signal?: AbortSignal,
 ): Promise<CheckEligibilityResponseDto> => {
   const token = await SecureStore.getItemAsync('session');
-  return apiFetch<CheckEligibilityResponseDto>(`/application/check/${publicationId}`, {
+  return apiFetch<CheckEligibilityResponseDto>(`/applications/check/${publicationId}`, {
     method: 'GET',
     token,
     signal,
@@ -19,7 +19,7 @@ export const applyToPublicationAsync = async (
   signal?: AbortSignal,
 ): Promise<IApplication> => {
   const token = await SecureStore.getItemAsync('session');
-  return apiFetch<IApplication>('/application/apply', {
+  return apiFetch<IApplication>('/applications/apply', {
     method: 'POST',
     token,
     body: payload,
@@ -29,7 +29,7 @@ export const applyToPublicationAsync = async (
 
 export const getMyApplicationsAsync = async (signal?: AbortSignal): Promise<IApplication[]> => {
   const token = await SecureStore.getItemAsync('session');
-  return apiFetch<IApplication[]>('/application/me', {
+  return apiFetch<IApplication[]>('/applications/me', {
     method: 'GET',
     token,
     signal,
@@ -41,7 +41,7 @@ export const cancelApplicationAsync = async (
   signal?: AbortSignal,
 ): Promise<IApplication> => {
   const token = await SecureStore.getItemAsync('session');
-  return apiFetch<IApplication>(`/application/${id}`, {
+  return apiFetch<IApplication>(`/applications/${id}`, {
     method: 'DELETE',
     token,
     signal,
