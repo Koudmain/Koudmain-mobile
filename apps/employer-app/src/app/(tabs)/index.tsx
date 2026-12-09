@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Text } from '@koudmain/ui/gluestack';
 import { AppScrollView } from '@koudmain/ui/components/layout/AppScrollView';
 import { useSession } from '@koudmain/ui/context/SessionContext';
@@ -63,6 +63,12 @@ export default function Publication() {
       {companyPublications.map((pub) => (
         <PubliCards
           key={pub.id}
+          onPress={() =>
+            router.push({
+              pathname: '/applications/[publicationId]',
+              params: { publicationId: pub.id, title: pub.title },
+            })
+          }
           data={{
             title: pub.title,
             date: formatPublicationDateLabel(pub.starting_date),
