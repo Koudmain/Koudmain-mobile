@@ -46,8 +46,9 @@ export const useGetPublicationApplications = (
       console.error('Erreur lors de la récupération des candidatures:', err);
       return null;
     } finally {
-      setIsLoadingApplications(false);
+      // A cancelled request must not hide the loading state of the one that replaced it.
       if (abortControllerRef.current === controller) {
+        setIsLoadingApplications(false);
         abortControllerRef.current = null;
       }
     }
