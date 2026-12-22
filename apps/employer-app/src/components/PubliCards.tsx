@@ -19,6 +19,7 @@ type PublicationProps = {
   time: string;
   views: number;
   clicks: number;
+  unreadApplications: number;
   competences: string[];
 };
 
@@ -69,6 +70,16 @@ export default function PubliCards({
       <Shadow startColor={colors.shadow.light} offset={[0, 2]} style={{ borderRadius: 20 }}>
         <TouchableOpacity activeOpacity={0.8} onPress={onPress} disabled={!onPress}>
           <Card className="w-96 p-4 rounded-[18]  mt-2 bg-white dark:bg-primary-hover">
+            {data.unreadApplications > 0 && (
+              <View className="self-start flex-row items-center rounded-full bg-secondary px-3 py-1 mb-2">
+                <MaterialIcons name="mark-email-unread" size={14} color="white" />
+                <Text className="text-xs font-bold text-white ml-1.5">
+                  {data.unreadApplications > 1
+                    ? `Réponses reçues (${data.unreadApplications})`
+                    : 'Réponse reçue (1)'}
+                </Text>
+              </View>
+            )}
             <View className="mb flex-row justify-between items-center">
               <Heading className="text-lg font-bold text-primary dark:text-white">
                 {data.title}
