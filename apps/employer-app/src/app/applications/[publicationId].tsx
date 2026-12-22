@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -13,6 +13,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Button, Text } from '@koudmain/ui/gluestack';
+import { useSession } from '@koudmain/ui/context/SessionContext';
+import { chatService } from '@/api/chat.api';
 import SectionHeader from '@/components/messaging/SectionsHeader';
 import { colors } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/useThemeColors';
@@ -45,6 +47,28 @@ interface ApplicationItemProps {
 function ApplicationItem({ application, isUpdating, onDecide }: ApplicationItemProps) {
   const { user } = application.workerProfile;
 
+  const { session } = useSession();
+  const { icon } = useThemeColors();
+  const [isOpeningChat, setIsOpeningChat] = useState(false);
+
+  const openConversation = async () => {
+    if (!session) return;
+    setIsOpeningChat(true);
+    try {
+      const conversation = await chatService.findOrCreateConversation(session, {
+        publicationId: application.publicationId,
+        workerId: application.workerId,
+        companyId: application.publication.companyId,
+      });
+      router.push(`/chat/${conversation.id}`);
+    } catch (err) {
+      console.error("Erreur lors de l'ouverture de la conversation:", err);
+      Alert.alert('Erreur', "La conversation n'a pas pu être ouverte. Réessayez plus tard.");
+    } finally {
+      setIsOpeningChat(false);
+    }
+  };
+
   const buttonClassName = isUpdating ? 'flex-1 opacity-60' : 'flex-1';
 
   const confirmDecision = (status: ApplicationDecision) => {
@@ -65,28 +89,40 @@ function ApplicationItem({ application, isUpdating, onDecide }: ApplicationItemP
 
   return (
     <View className="px-6 py-4 border-b border-neutral-200 dark:border-primary-hover">
-      <TouchableOpacity
-        activeOpacity={0.7}
-        onPress={() => router.push(`/worker/${application.workerProfile.id}`)}
-        className="flex-row items-center"
-      >
-        <View className="w-10 h-10 rounded-full bg-secondary items-center justify-center mr-3">
-          <Text className="text-white font-bold">{user.first_name.charAt(0)}</Text>
-        </View>
-        <View className="flex-1">
-          <Text className="font-bold text-primary dark:text-white" numberOfLines={1}>
-            {user.first_name} {user.last_name}
-          </Text>
-          <Text className="text-xs text-gray-500 dark:text-neutral-400">
-            Postulé le {format(new Date(application.createdAt), 'd MMMM yyyy', { locale: fr })}
-          </Text>
-        </View>
-        <View className={`rounded-full px-3 py-1 ${STATUS_CLASSES[application.status]}`}>
-          <Text className="text-2xs text-primary dark:text-white">
-            {STATUS_LABELS[application.status]}
-          </Text>
-        </View>
-      </TouchableOpacity>
+      <View className="flex-row items-center">
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => router.push(`/worker/${application.workerProfile.id}`)}
+          className="flex-1 flex-row items-center"
+        >
+          <View className="w-10 h-10 rounded-full bg-secondary items-center justify-center mr-3">
+            <Text className="text-white font-bold">{user.first_name.charAt(0)}</Text>
+          </View>
+          <View className="flex-1">
+            <Text className="font-bold text-primary dark:text-white" numberOfLines={1}>
+              {user.first_name} {user.last_name}
+            </Text>
+            <Text className="text-xs text-gray-500 dark:text-neutral-400">
+              Postulé le {format(new Date(application.createdAt), 'd MMMM yyyy', { locale: fr })}
+            </Text>
+          </View>
+          <View className={`rounded-full px-3 py-1 ${STATUS_CLASSES[application.status]}`}>
+            <Text className="text-2xs text-primary dark:text-white">
+              {STATUS_LABELS[application.status]}
+            </Text>
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => void openConversation()}
+          disabled={isOpeningChat}
+          accessibilityRole="button"
+          accessibilityLabel={`Ouvrir la conversation avec ${user.first_name} ${user.last_name}`}
+          hitSlop={12}
+          className={isOpeningChat ? 'pl-3 opacity-60' : 'pl-3'}
+        >
+          <Ionicons name="chatbubble-ellipses-outline" size={24} color={icon} />
+        </TouchableOpacity>
+      </View>
       {application.status === 'Pending' && (
         <View className="flex-row gap-3 mt-3">
           <Button
