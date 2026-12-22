@@ -12,7 +12,7 @@ import { CompanyProvider } from '@/context/CompanyContext';
 import { SplashScreenController } from '@/Splash';
 import { useEffect, useState } from 'react';
 import { socketService } from '@/services/socket.service';
-import { startPushNotifications } from '@/services/push.service';
+import { invalidateDevice, startPushNotifications } from '@/services/push.service';
 
 function RootNavigator() {
   const { session } = useSession();
@@ -74,7 +74,7 @@ function RootLayoutContent() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <GluestackUIProvider mode={themePreference}>
-          <SessionProvider expectedRole="EMPLOYER">
+          <SessionProvider expectedRole="EMPLOYER" onSessionCleared={invalidateDevice}>
             <CompanyProvider>
               <SidebarProvider>
                 <SafeAreaView className="flex-1 bg-white dark:bg-primary" edges={['top']}>
