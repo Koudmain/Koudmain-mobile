@@ -1,0 +1,88 @@
+import { PermissionsAndroid, Platform } from 'react-native';
+import { isRunningInExpoGo } from 'expo';
+import { router } from 'expo-router';
+import * as SecureStore from 'expo-secure-store';
+import type { RemoteMessage } from '@react-native-firebase/messaging';
+import { registerDeviceToken } from '@koudmain/ui/api/deviceToken.api';
+import { useUnreadApplicationsStore } from '@/store/useUnreadApplicationsStore';
+
+// The backend sends data values as strings, e.g. { publicationId: "5" }.
+const getPublicationId = (message: RemoteMessage | null): number | null => {
+  const publicationId = Number(message?.data?.publicationId);
+  return Number.isInteger(publicationId) && publicationId > 0 ? publicationId : null;
+};
+
+// Firebase can deliver the same tap twice: as an event, then as the initial notification of the next sign-in.
+let lastOpenedMessageId: string | undefined;
+
+const openApplications = (message: RemoteMessage | null) => {
+  if (message?.messageId && message.messageId === lastOpenedMessageId) return;
+  lastOpenedMessageId = message?.messageId ?? lastOpenedMessageId;
+
+  const publicationId = getPublicationId(message);
+  if (publicationId !== null) router.push(`/applications/${publicationId}`);
+};
+
+// Starts the push notifications of the signed-in employer and returns the function stopping them.
+export const startPushNotifications = (): (() => void) => {
+  // Expo Go does not ship the native Firebase module: importing it there would crash the app.
+  if (Platform.OS === 'web' || isRunningInExpoGo()) return () => {};
+
+  try {
+    const firebase: typeof import('@react-native-firebase/messaging') =
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require('@react-native-firebase/messaging');
+    const messaging = firebase.getMessaging();
+
+    const registerDevice = async () => {
+      try {
+        // On iOS the backend talks to APNs directly, so it needs the APNs token and not the FCM one.
+        const token =
+          Platform.OS === 'ios'
+            ? await firebase.getAPNSToken(messaging)
+            : await firebase.getToken(messaging);
+        const accessToken = await SecureStore.getItemAsync('session');
+        // A missing APNs token is retried by onTokenRefresh, called once iOS has delivered it.
+        if (token && accessToken) await registerDeviceToken(token, accessToken);
+      } catch (err) {
+        console.error("Erreur lors de l'enregistrement du token push:", err);
+      }
+    };
+
+    const askPermissionAndRegister = async () => {
+      try {
+        if (Platform.OS === 'ios') {
+          await firebase.requestPermission(messaging);
+        } else if (Number(Platform.Version) >= 33) {
+          await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+        }
+      } catch (err) {
+        console.error('Erreur lors de la demande de permission de notification:', err);
+      }
+      // Registered even when refused: the employer can allow notifications later in the settings.
+      await registerDevice();
+    };
+
+    void askPermissionAndRegister();
+    firebase
+      .getInitialNotification(messaging)
+      .then(openApplications)
+      .catch((err) => console.error("Erreur lors de l'ouverture de la notification:", err));
+
+    const unsubscribes = [
+      firebase.onTokenRefresh(messaging, () => void registerDevice()),
+      firebase.onNotificationOpenedApp(messaging, openApplications),
+      firebase.onMessage(messaging, (message) => {
+        const publicationId = getPublicationId(message);
+        if (publicationId !== null) {
+          void useUnreadApplicationsStore.getState().refreshUnreadCounts([publicationId]);
+        }
+      }),
+    ];
+    return () => unsubscribes.forEach((unsubscribe) => unsubscribe());
+  } catch (err) {
+    // An older development build, made without the native Firebase module, must still start.
+    console.error('Notifications push indisponibles:', err);
+    return () => {};
+  }
+};

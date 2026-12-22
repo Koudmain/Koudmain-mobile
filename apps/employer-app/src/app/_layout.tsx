@@ -12,9 +12,11 @@ import { CompanyProvider } from '@/context/CompanyContext';
 import { SplashScreenController } from '@/Splash';
 import { useEffect } from 'react';
 import { socketService } from '@/services/socket.service';
+import { startPushNotifications } from '@/services/push.service';
 
 function RootNavigator() {
   const { session } = useSession();
+  const isSignedIn = !!session;
 
   useEffect(() => {
     if (session) {
@@ -26,6 +28,12 @@ function RootNavigator() {
       socketService.disconnect();
     };
   }, [session]);
+
+  // Depends on being signed in, not on the access token, which changes at every refresh.
+  useEffect(() => {
+    if (!isSignedIn) return;
+    return startPushNotifications();
+  }, [isSignedIn]);
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
