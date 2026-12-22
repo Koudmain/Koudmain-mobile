@@ -1,4 +1,5 @@
 export type ApplicationStatus = 'Pending' | 'Accepted' | 'Rejected';
+export type ApplicationDecision = Exclude<ApplicationStatus, 'Pending'>;
 
 // Shape returned by GET /applications for the employer.
 export interface IPublicationApplication {
