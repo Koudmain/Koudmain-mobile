@@ -1,9 +1,10 @@
 import { useCallback, useEffect } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   AppState,
-  FlatList,
   RefreshControl,
+  SectionList,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -11,16 +12,22 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { Text } from '@koudmain/ui/gluestack';
+import { Button, Text } from '@koudmain/ui/gluestack';
+import SectionHeader from '@/components/messaging/SectionsHeader';
 import { colors } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { useGetPublicationApplications } from '@/hooks/useGetPublicationApplications';
-import { ApplicationStatus, IPublicationApplication } from '@/types/application';
+import { useUpdateApplicationStatus } from '@/hooks/useUpdateApplicationStatus';
+import {
+  ApplicationDecision,
+  ApplicationStatus,
+  IPublicationApplication,
+} from '@/types/application';
 
 const STATUS_LABELS: Record<ApplicationStatus, string> = {
   Pending: 'En attente',
-  Accepted: 'Acceptée',
-  Rejected: 'Refusée',
+  Accepted: 'Candidature acceptée',
+  Rejected: 'Candidature refusée',
 };
 
 const STATUS_CLASSES: Record<ApplicationStatus, string> = {
@@ -29,32 +36,75 @@ const STATUS_CLASSES: Record<ApplicationStatus, string> = {
   Rejected: 'bg-red-100 dark:bg-red-900',
 };
 
-function ApplicationItem({ application }: { application: IPublicationApplication }) {
+interface ApplicationItemProps {
+  application: IPublicationApplication;
+  isUpdating: boolean;
+  onDecide: (applicationId: number, status: ApplicationDecision) => void;
+}
+
+function ApplicationItem({ application, isUpdating, onDecide }: ApplicationItemProps) {
   const { user } = application.workerProfile;
 
+  const buttonClassName = isUpdating ? 'flex-1 opacity-60' : 'flex-1';
+
+  const confirmDecision = (status: ApplicationDecision) => {
+    const action = status === 'Accepted' ? 'Accepter' : 'Refuser';
+    Alert.alert(
+      `${action} la candidature`,
+      `${action} la candidature de ${user.first_name} ${user.last_name} ? Cette réponse est définitive.`,
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: action,
+          style: status === 'Rejected' ? 'destructive' : 'default',
+          onPress: () => onDecide(application.id, status),
+        },
+      ],
+    );
+  };
+
   return (
-    <TouchableOpacity
-      activeOpacity={0.7}
-      onPress={() => router.push(`/worker/${application.workerProfile.id}`)}
-      className="flex-row items-center px-6 py-4 border-b border-neutral-200 dark:border-primary-hover"
-    >
-      <View className="w-10 h-10 rounded-full bg-secondary items-center justify-center mr-3">
-        <Text className="text-white font-bold">{user.first_name.charAt(0)}</Text>
-      </View>
-      <View className="flex-1">
-        <Text className="font-bold text-primary dark:text-white" numberOfLines={1}>
-          {user.first_name} {user.last_name}
-        </Text>
-        <Text className="text-xs text-gray-500 dark:text-neutral-400">
-          Postulé le {format(new Date(application.createdAt), 'd MMMM yyyy', { locale: fr })}
-        </Text>
-      </View>
-      <View className={`rounded-full px-3 py-1 ${STATUS_CLASSES[application.status]}`}>
-        <Text className="text-2xs text-primary dark:text-white">
-          {STATUS_LABELS[application.status]}
-        </Text>
-      </View>
-    </TouchableOpacity>
+    <View className="px-6 py-4 border-b border-neutral-200 dark:border-primary-hover">
+      <TouchableOpacity
+        activeOpacity={0.7}
+        onPress={() => router.push(`/worker/${application.workerProfile.id}`)}
+        className="flex-row items-center"
+      >
+        <View className="w-10 h-10 rounded-full bg-secondary items-center justify-center mr-3">
+          <Text className="text-white font-bold">{user.first_name.charAt(0)}</Text>
+        </View>
+        <View className="flex-1">
+          <Text className="font-bold text-primary dark:text-white" numberOfLines={1}>
+            {user.first_name} {user.last_name}
+          </Text>
+          <Text className="text-xs text-gray-500 dark:text-neutral-400">
+            Postulé le {format(new Date(application.createdAt), 'd MMMM yyyy', { locale: fr })}
+          </Text>
+        </View>
+        <View className={`rounded-full px-3 py-1 ${STATUS_CLASSES[application.status]}`}>
+          <Text className="text-2xs text-primary dark:text-white">
+            {STATUS_LABELS[application.status]}
+          </Text>
+        </View>
+      </TouchableOpacity>
+      {application.status === 'Pending' && (
+        <View className="flex-row gap-3 mt-3">
+          <Button
+            label="Refuser"
+            variant="secondary"
+            className={buttonClassName}
+            disabled={isUpdating}
+            onPress={() => confirmDecision('Rejected')}
+          />
+          <Button
+            label="Accepter"
+            className={buttonClassName}
+            disabled={isUpdating}
+            onPress={() => confirmDecision('Accepted')}
+          />
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -66,6 +116,7 @@ export default function PublicationApplications() {
   const { icon } = useThemeColors();
   const { mutateApplications, applications, isLoadingApplications, errorApplications } =
     useGetPublicationApplications(Number(publicationId));
+  const { updateStatus, isUpdating } = useUpdateApplicationStatus(mutateApplications);
 
   useFocusEffect(
     useCallback(() => {
@@ -80,6 +131,19 @@ export default function PublicationApplications() {
     });
     return () => subscription.remove();
   }, [mutateApplications]);
+
+  const sections = [
+    {
+      title: 'En attente',
+      icon: 'clock-outline',
+      data: applications.filter((a) => a.status === 'Pending'),
+    },
+    {
+      title: 'Traitées',
+      icon: 'check-all',
+      data: applications.filter((a) => a.status !== 'Pending'),
+    },
+  ].filter((section) => section.data.length > 0);
 
   const isFirstLoad = isLoadingApplications && applications.length === 0;
 
@@ -117,10 +181,20 @@ export default function PublicationApplications() {
           </TouchableOpacity>
         </View>
       ) : (
-        <FlatList
-          data={applications}
+        <SectionList
+          sections={sections}
           keyExtractor={(item) => String(item.id)}
-          renderItem={({ item }) => <ApplicationItem application={item} />}
+          stickySectionHeadersEnabled={false}
+          renderSectionHeader={({ section }) => (
+            <SectionHeader title={section.title} icon={section.icon} />
+          )}
+          renderItem={({ item }) => (
+            <ApplicationItem
+              application={item}
+              isUpdating={isUpdating}
+              onDecide={(id, status) => void updateStatus(id, status)}
+            />
+          )}
           refreshControl={
             <RefreshControl
               refreshing={isLoadingApplications}
