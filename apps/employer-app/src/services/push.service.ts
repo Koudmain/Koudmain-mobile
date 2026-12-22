@@ -1,6 +1,5 @@
 import { PermissionsAndroid, Platform } from 'react-native';
 import { isRunningInExpoGo } from 'expo';
-import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import type { RemoteMessage } from '@react-native-firebase/messaging';
 import { registerDeviceToken } from '@koudmain/ui/api/deviceToken.api';
@@ -15,16 +14,16 @@ const getPublicationId = (message: RemoteMessage | null): number | null => {
 // Firebase can deliver the same tap twice: as an event, then as the initial notification of the next sign-in.
 let lastOpenedMessageId: string | undefined;
 
-const openApplications = (message: RemoteMessage | null) => {
-  if (message?.messageId && message.messageId === lastOpenedMessageId) return;
-  lastOpenedMessageId = message?.messageId ?? lastOpenedMessageId;
-
-  const publicationId = getPublicationId(message);
-  if (publicationId !== null) router.push(`/applications/${publicationId}`);
+const isAlreadyOpened = (message: RemoteMessage): boolean => {
+  const isSameTap = !!message.messageId && message.messageId === lastOpenedMessageId;
+  lastOpenedMessageId = message.messageId ?? lastOpenedMessageId;
+  return isSameTap;
 };
 
 // Starts the push notifications of the signed-in employer and returns the function stopping them.
-export const startPushNotifications = (): (() => void) => {
+export const startPushNotifications = (
+  onPublicationOpened: (publicationId: number) => void,
+): (() => void) => {
   // Expo Go does not ship the native Firebase module: importing it there would crash the app.
   if (Platform.OS === 'web' || isRunningInExpoGo()) return () => {};
 
@@ -33,6 +32,13 @@ export const startPushNotifications = (): (() => void) => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       require('@react-native-firebase/messaging');
     const messaging = firebase.getMessaging();
+
+    const openPublication = (message: RemoteMessage | null) => {
+      const publicationId = getPublicationId(message);
+      if (message && publicationId !== null && !isAlreadyOpened(message)) {
+        onPublicationOpened(publicationId);
+      }
+    };
 
     const registerDevice = async () => {
       try {
@@ -66,12 +72,12 @@ export const startPushNotifications = (): (() => void) => {
     void askPermissionAndRegister();
     firebase
       .getInitialNotification(messaging)
-      .then(openApplications)
+      .then(openPublication)
       .catch((err) => console.error("Erreur lors de l'ouverture de la notification:", err));
 
     const unsubscribes = [
       firebase.onTokenRefresh(messaging, () => void registerDevice()),
-      firebase.onNotificationOpenedApp(messaging, openApplications),
+      firebase.onNotificationOpenedApp(messaging, openPublication),
       firebase.onMessage(messaging, (message) => {
         const publicationId = getPublicationId(message);
         if (publicationId !== null) {

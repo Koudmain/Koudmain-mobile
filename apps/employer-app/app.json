@@ -64,6 +64,7 @@
       "expo-web-browser",
       "@react-native-firebase/app",
       "@react-native-firebase/messaging",
+      "./plugins/withNotificationIntent",
       [
         "expo-build-properties",
         {
