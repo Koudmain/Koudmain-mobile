@@ -14,3 +14,12 @@ export const getPublicationApplicationsAsync = async (
     signal,
   });
 };
+
+export const getUnreadApplicationsCountAsync = async (publicationId: number): Promise<number> => {
+  const token = await SecureStore.getItemAsync('session');
+  const { count } = await apiFetch<{ count: number }>(
+    `/applications/unread-count?publicationId=${publicationId}`,
+    { method: 'GET', token: token },
+  );
+  return count;
+};
