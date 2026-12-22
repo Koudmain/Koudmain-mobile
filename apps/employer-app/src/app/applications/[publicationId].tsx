@@ -145,13 +145,15 @@ function ApplicationItem({ application, isUpdating, onDecide }: ApplicationItemP
 }
 
 export default function PublicationApplications() {
-  const { publicationId, title } = useLocalSearchParams<{
+  const { publicationId, title: titleParam } = useLocalSearchParams<{
     publicationId: string;
     title?: string;
   }>();
   const { icon } = useThemeColors();
   const { mutateApplications, applications, isLoadingApplications, errorApplications } =
     useGetPublicationApplications(Number(publicationId));
+  // Opened from a notification, the screen only receives the publication id.
+  const title = titleParam ?? applications[0]?.publication.title;
   const { updateStatus, isUpdating } = useUpdateApplicationStatus(mutateApplications);
 
   useFocusEffect(
