@@ -63,7 +63,15 @@
       "expo-status-bar",
       "expo-web-browser",
       "@react-native-firebase/app",
-      "@react-native-firebase/messaging",
+      [
+        "@react-native-firebase/messaging",
+        {
+          "android": {
+            "notificationIcon": "./assets/images/logo/logo_v1.2_only_transparant_white.png"
+          }
+        }
+      ],
+      "./plugins/withNotificationIcon",
       "./plugins/withNotificationIntent",
       [
         "expo-build-properties",
