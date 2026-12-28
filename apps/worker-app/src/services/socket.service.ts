@@ -3,7 +3,9 @@ import { transformIpBackendUrl } from '@koudmain/ui/utils/api';
 
 const RAW_API_HOST = process.env.EXPO_PUBLIC_REACT_NATIVE_PACKAGER_HOSTNAME;
 
-const API_URL = transformIpBackendUrl(RAW_API_HOST, 4000);
+// Host port of the Go worker: differs from 4000 in the workspace review stack (KDM-222)
+const WORKER_PORT = Number(process.env.EXPO_PUBLIC_WORKER_PORT) || 4000;
+const API_URL = transformIpBackendUrl(RAW_API_HOST, WORKER_PORT);
 
 class SocketService {
   private socket: WebSocket | null = null;
@@ -37,7 +39,9 @@ class SocketService {
       };
 
       this.socket.onerror = (e: Event) => {
-        console.error('Erreur de connexion WebSocket. Vérifiez le port 4000 et votre Firewall.');
+        console.error(
+          `Erreur de connexion WebSocket. Vérifiez le port ${WORKER_PORT} et votre Firewall.`,
+        );
       };
 
       this.socket.onclose = (e) => {
