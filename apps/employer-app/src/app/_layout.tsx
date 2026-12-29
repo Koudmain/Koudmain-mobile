@@ -34,6 +34,7 @@ function RootNavigator() {
         <Stack.Screen name="(menu)/Settings" />
         <Stack.Screen name="offer/[id]" />
         <Stack.Screen name="worker/[id]" />
+        <Stack.Screen name="applications/[publicationId]" />
         <Stack.Screen name="my-company/index" />
         <Stack.Screen name="my-company/Edit" />
       </Stack.Protected>
