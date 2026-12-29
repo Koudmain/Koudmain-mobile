@@ -9,33 +9,37 @@ type FiltersOffersProps = {
   onChange: (ids: string[]) => void;
 };
 
-function FiltersOffers({ selectedIds, onChange }: FiltersOffersProps) {
-  const categories = [
-    {
-      id: 'cuisine',
-      label: 'Cuisine',
-      icon: MaterialCommunityIcons,
-      iconName: 'silverware-clean',
-    },
-    { id: 'bar', label: 'Bar', icon: MaterialCommunityIcons, iconName: 'beer' },
-    {
-      id: 'service',
-      label: 'Service',
-      icon: MaterialIcons,
-      iconName: 'restaurant',
-    },
-    {
-      id: 'plonge',
-      label: 'Plonge',
-      icon: MaterialCommunityIcons,
-      iconName: 'dishwasher-alert',
-    },
-  ];
+const CATEGORIES = [
+  {
+    id: 'cuisine',
+    label: 'Cuisine',
+    icon: MaterialCommunityIcons,
+    iconName: 'silverware-clean',
+  },
+  { id: 'bar', label: 'Bar', icon: MaterialCommunityIcons, iconName: 'beer' },
+  {
+    id: 'service',
+    label: 'Service',
+    icon: MaterialIcons,
+    iconName: 'restaurant',
+  },
+  {
+    id: 'plonge',
+    label: 'Plonge',
+    icon: MaterialCommunityIcons,
+    iconName: 'dishwasher-alert',
+  },
+];
 
+function FiltersOffers({ selectedIds, onChange }: FiltersOffersProps) {
   return (
     <View className="flex-row py-2 px-2">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {categories.map((cat) => (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {CATEGORIES.map((cat) => (
           <FilterChip
             key={cat.id}
             label={cat.label}

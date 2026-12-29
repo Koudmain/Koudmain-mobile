@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Card, Heading, Text } from '../ui';
 import {
   Image,
@@ -37,7 +38,7 @@ type OffreEmploiCardProps = {
   wishlist: boolean;
 };
 
-export default function OffreEmploiCard({
+function OffreEmploiCard({
   id,
   name,
   imageProfile,
@@ -162,3 +163,5 @@ export default function OffreEmploiCard({
     </Card>
   );
 }
+
+export default memo(OffreEmploiCard);

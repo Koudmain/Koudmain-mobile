@@ -1,6 +1,6 @@
 import React from 'react';
 import { SvgProps } from 'react-native-svg';
-import { TouchableOpacity, Text, View, useColorScheme } from 'react-native';
+import { Pressable, Text, View, useColorScheme } from 'react-native';
 import Entypo from '@expo/vector-icons/Entypo';
 import { colors } from '../../constants/theme';
 
@@ -37,10 +37,9 @@ const FilterChip = ({
   const currentColor = isActive ? activeIconColor : inactiveIconColor;
 
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={onPress}
-      activeOpacity={0.7}
-      className={`flex-row items-center px-4 py-2 mr-2 rounded-full border ${borderColor} ${bgColor}`}
+      className={`flex-row items-center px-4 py-2 mr-2 rounded-full border active:opacity-70 ${borderColor} ${bgColor}`}
     >
       <View className="mr-2">
         {svgComponent
@@ -57,7 +56,7 @@ const FilterChip = ({
           <Entypo name="cross" size={18} color={colors.primary.disabled} />
         </View>
       )}
-    </TouchableOpacity>
+    </Pressable>
   );
 };
 

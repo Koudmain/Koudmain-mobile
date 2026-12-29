@@ -26,7 +26,7 @@ export const LIST_PUBLI = [
     begin: '18h00',
     duration: '5h',
     competence: ['serveur', 'barman', 'accueil'],
-    job: [' service'],
+    job: ['service'],
   },
   {
     id: 1,
