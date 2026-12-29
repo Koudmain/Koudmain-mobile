@@ -25,6 +25,18 @@ export const chatService = {
     });
   },
 
+  // Returns the existing conversation when there is already one, e.g. the candidate applied with a message.
+  findOrCreateConversation: async (
+    token: string,
+    data: { publicationId: number; workerId: number; companyId: number },
+  ) => {
+    return apiFetch<Pick<IConversation, 'id'>>('/chat/conversations', {
+      method: 'POST',
+      token: token,
+      body: data,
+    });
+  },
+
   sendMessage: async (token: string, conversationId: number, content: string) => {
     return apiFetch<IMessage>('/chat/messages', {
       method: 'POST',
