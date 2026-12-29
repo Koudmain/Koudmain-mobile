@@ -20,17 +20,43 @@ const isAlreadyOpened = (message: RemoteMessage): boolean => {
   return isSameTap;
 };
 
+// Expo Go does not ship the native Firebase module: importing it there would crash the app.
+const isPushSupported = () => Platform.OS !== 'web' && !isRunningInExpoGo();
+
+const loadFirebase = (): typeof import('@react-native-firebase/messaging') =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-firebase/messaging');
+
+let pendingInvalidation: Promise<void> = Promise.resolve();
+
+// Stops the notifications from the device itself once signed out: the backend may still know its token
+// when the session expired or when the sign-out happened offline. Android needs the network for this:
+// offline, it is done at the next start of the app while signed out.
+export const invalidateDevice = async (): Promise<void> => {
+  if (!isPushSupported()) return;
+
+  try {
+    const firebase = loadFirebase();
+    const messaging = firebase.getMessaging();
+    // Not awaited, so that a slow network never delays the sign-out.
+    pendingInvalidation = (
+      Platform.OS === 'ios'
+        ? firebase.unregisterDeviceForRemoteMessages(messaging)
+        : firebase.deleteToken(messaging)
+    ).catch((err) => console.error("Erreur lors de l'invalidation du token push:", err));
+  } catch (err) {
+    console.error('Notifications push indisponibles:', err);
+  }
+};
+
 // Starts the push notifications of the signed-in employer and returns the function stopping them.
 export const startPushNotifications = (
   onPublicationOpened: (publicationId: number) => void,
 ): (() => void) => {
-  // Expo Go does not ship the native Firebase module: importing it there would crash the app.
-  if (Platform.OS === 'web' || isRunningInExpoGo()) return () => {};
+  if (!isPushSupported()) return () => {};
 
   try {
-    const firebase: typeof import('@react-native-firebase/messaging') =
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      require('@react-native-firebase/messaging');
+    const firebase = loadFirebase();
     const messaging = firebase.getMessaging();
 
     const openPublication = (message: RemoteMessage | null) => {
@@ -42,6 +68,13 @@ export const startPushNotifications = (
 
     const registerDevice = async () => {
       try {
+        await pendingInvalidation;
+        if (Platform.OS === 'ios' && !firebase.isDeviceRegisteredForRemoteMessages(messaging)) {
+          // A slow APNs answer must not prevent the registration: the token may already be known.
+          await firebase
+            .registerDeviceForRemoteMessages(messaging)
+            .catch((err) => console.error("Erreur lors de l'inscription APNs:", err));
+        }
         // On iOS the backend talks to APNs directly, so it needs the APNs token and not the FCM one.
         const token =
           Platform.OS === 'ios'

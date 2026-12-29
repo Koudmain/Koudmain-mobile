@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import { User, UserRole } from '../types/user';
 import { userService } from '../api/user.api';
 import { authService, GoogleRegistration, LoginResponse, RegisterData } from '../api/auth.api';
+import { DEVICE_TOKEN_KEY, unregisterDeviceToken } from '../api/deviceToken.api';
 import { configureAuthRefresh } from '../utils/api';
 import { GoogleAccount } from '../utils/googleSignIn';
 
@@ -54,6 +55,7 @@ export function SessionProvider({
   const clearSession = useCallback(async () => {
     await SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY);
     await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
+    await SecureStore.deleteItemAsync(DEVICE_TOKEN_KEY);
     setSession(null);
     setUser(null);
     if (onSessionCleared) {
@@ -193,9 +195,21 @@ export function SessionProvider({
   };
 
   const signOut = async () => {
+    // Before the logout: the access token is still needed to stop the notifications of this device.
     try {
-      if (session) {
-        await authService.logout(session);
+      const deviceToken = await SecureStore.getItemAsync(DEVICE_TOKEN_KEY);
+      if (session && deviceToken) {
+        await unregisterDeviceToken(deviceToken, session);
+      }
+    } catch (error) {
+      console.error('Erreur suppression du token push:', error);
+    }
+
+    try {
+      // Read again: the call above may have refreshed the access token.
+      const accessToken = await SecureStore.getItemAsync(ACCESS_TOKEN_KEY);
+      if (accessToken) {
+        await authService.logout(accessToken);
       }
     } catch (error) {
       console.error('Erreur logout API:', error);
