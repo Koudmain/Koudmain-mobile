@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { apiFetch } from '@koudmain/ui/utils/api';
-import { IPublicationApplication } from '@/types/application';
+import { ApplicationDecision, IPublicationApplication } from '@/types/application';
 
 // Listing without a status filter also resets the publication's unread badge on the backend.
 export const getPublicationApplicationsAsync = async (
@@ -22,4 +22,16 @@ export const getUnreadApplicationsCountAsync = async (publicationId: number): Pr
     { method: 'GET', token: token },
   );
   return count;
+};
+
+export const updateApplicationStatusAsync = async (
+  applicationId: number,
+  status: ApplicationDecision,
+): Promise<void> => {
+  const token = await SecureStore.getItemAsync('session');
+  await apiFetch(`/applications/${applicationId}/status`, {
+    method: 'PATCH',
+    token: token,
+    body: { status },
+  });
 };
