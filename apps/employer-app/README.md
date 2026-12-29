@@ -25,6 +25,13 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
+## Push notifications
+
+Push notifications do not work in Expo Go: they need a development build. Before building, download the two files of the app from the Firebase console and place them in `apps/employer-app/` (they are not versioned):
+
+- `google-services.json` (Android)
+- `GoogleService-Info.plist` (iOS)
+
 ## Get a fresh project
 
 When you're ready, run:

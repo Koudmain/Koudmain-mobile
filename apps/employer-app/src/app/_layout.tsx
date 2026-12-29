@@ -1,5 +1,5 @@
 import '@/global.css';
-import { Stack } from 'expo-router';
+import { router, Stack, useSegments } from 'expo-router';
 import { GluestackUIProvider } from '@koudmain/ui/gluestack';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SidebarProvider } from '@/context/SidebarContext';
@@ -10,11 +10,15 @@ import { useTheme, ThemeProvider } from '@koudmain/ui/context/ThemeContext';
 import { SessionProvider, useSession } from '@koudmain/ui/context/SessionContext';
 import { CompanyProvider } from '@/context/CompanyContext';
 import { SplashScreenController } from '@/Splash';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { socketService } from '@/services/socket.service';
+import { startPushNotifications } from '@/services/push.service';
 
 function RootNavigator() {
   const { session } = useSession();
+  const isSignedIn = !!session;
+  const isOnAuthScreen = useSegments()[0] === 'auth';
+  const [openedPublicationId, setOpenedPublicationId] = useState<number | null>(null);
 
   useEffect(() => {
     if (session) {
@@ -26,6 +30,19 @@ function RootNavigator() {
       socketService.disconnect();
     };
   }, [session]);
+
+  // Depends on being signed in, not on the access token, which changes at every refresh.
+  useEffect(() => {
+    if (!isSignedIn) return;
+    return startPushNotifications(setOpenedPublicationId);
+  }, [isSignedIn]);
+
+  // When a tap starts the app, the redirect leaving the auth screens would replace a list opened too early.
+  useEffect(() => {
+    if (!isSignedIn || isOnAuthScreen || openedPublicationId === null) return;
+    router.push(`/applications/${openedPublicationId}`);
+    setOpenedPublicationId(null);
+  }, [isSignedIn, isOnAuthScreen, openedPublicationId]);
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
