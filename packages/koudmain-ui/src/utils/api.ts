@@ -40,7 +40,9 @@ export function transformIpBackendUrl(hostOrUrl?: string, port: number = 3000): 
   return `http://${trimmed}:${port}`;
 }
 
-const API_URL = transformIpBackendUrl(RAW_API_HOST, 3000);
+// Host port of the backend: differs from 3000 in the workspace review stack (KDM-222)
+const API_PORT = Number(process.env.EXPO_PUBLIC_BACKEND_PORT) || 3000;
+const API_URL = transformIpBackendUrl(RAW_API_HOST, API_PORT);
 
 let refreshHandlers: RefreshHandlers | null = null;
 let refreshPromise: Promise<string | null> | null = null;
