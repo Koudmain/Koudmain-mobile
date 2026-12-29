@@ -45,8 +45,9 @@ export const useGetPublications = (): UseGetPublicationsReturn => {
       console.error('Erreur lors de la récupération des publications:', err);
       return null;
     } finally {
-      setIsLoadingPublications(false);
+      // A cancelled request must not hide the loading state of the one that replaced it.
       if (abortControllerRef.current === controller) {
+        setIsLoadingPublications(false);
         abortControllerRef.current = null;
       }
     }

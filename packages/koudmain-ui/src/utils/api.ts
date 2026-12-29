@@ -60,6 +60,11 @@ function buildApiUrl(endpoint: string): string {
   return `${base}/${path}`;
 }
 
+// Callers recognize a request they cancelled by this name, which Expo's fetch does not set.
+function createAbortError(url: string): Error {
+  return Object.assign(new Error(`Request aborted for ${url}`), { name: 'AbortError' });
+}
+
 export async function apiFetch<T>(
   endpoint: string,
   { token, headers, body, skipAuthRefresh = false, ...rest }: ApiFetchOptions = {},
@@ -85,6 +90,7 @@ export async function apiFetch<T>(
             : JSON.stringify(body),
       });
     } catch (e) {
+      if (rest.signal?.aborted) throw createAbortError(url);
       throw new Error(`Network request failed for ${url}: ${String(e)}`);
     }
 
@@ -92,6 +98,9 @@ export async function apiFetch<T>(
     const data = isJson
       ? await response.json().catch(() => null)
       : await response.text().catch(() => null);
+
+    // Cancelled while reading the body: the data above is null, not an empty response.
+    if (rest.signal?.aborted) throw createAbortError(url);
 
     if (!response.ok) {
       let errorMessage = `Request failed (${response.status})`;

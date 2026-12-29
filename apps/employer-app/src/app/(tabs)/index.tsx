@@ -1,6 +1,6 @@
-import { useCallback } from 'react';
-import { ActivityIndicator, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect } from 'react';
+import { ActivityIndicator, AppState, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 import { Text } from '@koudmain/ui/gluestack';
 import { AppScrollView } from '@koudmain/ui/components/layout/AppScrollView';
 import { useSession } from '@koudmain/ui/context/SessionContext';
@@ -8,6 +8,7 @@ import PubliCards from '@/components/PubliCards';
 import EmptyPublications from '@/components/EmptyPublications';
 import { useCompany } from '@/context/CompanyContext';
 import { useGetPublications } from '@/hooks/useGetPublications';
+import { useUnreadApplicationsStore } from '@/store/useUnreadApplicationsStore';
 import { colors } from '@/constants/theme';
 import { formatPublicationDateLabel, formatPublicationTimeLabel } from '@/utils/publicationFormat';
 
@@ -16,14 +17,28 @@ export default function Publication() {
   const { activeCompanyId } = useCompany();
   const { mutatePublications, publications, isLoadingPublications, errorPublications } =
     useGetPublications();
+  const unreadCounts = useUnreadApplicationsStore((state) => state.unreadCounts);
+  const refreshUnreadCounts = useUnreadApplicationsStore((state) => state.refreshUnreadCounts);
 
   useFocusEffect(
     useCallback(() => {
-      if (session) {
-        void mutatePublications();
-      }
+      if (!session) return;
+
+      void mutatePublications();
+      const subscription = AppState.addEventListener('change', (state) => {
+        if (state === 'active') void mutatePublications();
+      });
+      return () => subscription.remove();
     }, [session, mutatePublications]),
   );
+
+  // Every reload of the publications also refreshes their unread badges.
+  useEffect(() => {
+    if (activeCompanyId == null) return;
+    void refreshUnreadCounts(
+      publications.filter((pub) => pub.companyId === Number(activeCompanyId)).map((pub) => pub.id),
+    );
+  }, [publications, activeCompanyId, refreshUnreadCounts]);
 
   const companyPublications = publications
     .filter((pub) => activeCompanyId != null && pub.companyId === Number(activeCompanyId))
@@ -63,6 +78,12 @@ export default function Publication() {
       {companyPublications.map((pub) => (
         <PubliCards
           key={pub.id}
+          onPress={() =>
+            router.push({
+              pathname: '/applications/[publicationId]',
+              params: { publicationId: pub.id, title: pub.title },
+            })
+          }
           data={{
             title: pub.title,
             date: formatPublicationDateLabel(pub.starting_date),
@@ -70,6 +91,7 @@ export default function Publication() {
             time: formatPublicationTimeLabel(pub.starting_date, pub.ending_date),
             views: Number(pub.views) || 0,
             clicks: Number(pub.clicks) || 0,
+            unreadApplications: unreadCounts[pub.id] ?? 0,
             competences: pub.skills?.map((skill) => skill.name) ?? [],
           }}
         />
